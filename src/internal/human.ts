@@ -15,6 +15,7 @@ import {
   formatPostMediaDownloadable,
   formatPostMediaSummary,
 } from "./media.ts";
+import { getFullPostText } from "./posts.ts";
 
 function pickField(obj: Record<string, unknown>, keys: string[]): unknown {
   for (const key of keys) {
@@ -127,15 +128,18 @@ function matchesQuotedStatusUrl(url: string | undefined, quotedPostId: string | 
   return (match?.[1] ?? "") === quotedPostId;
 }
 
-function formatPostText(post: Record<string, unknown>): string {
-  const rawText = typeof post["text"] === "string" ? compactWhitespace(post["text"]) : "-";
-  if (rawText === "-") return rawText;
+export function formatPostText(post: Record<string, unknown>): string {
+  const noteTweet = pickObjectField(post, ["note_tweet", "noteTweet"]);
+  const rawText = getFullPostText(post);
+  const text = rawText ? compactWhitespace(rawText) : "-";
+  if (text === "-") return text;
 
   const quotedPostId = extractQuotedPostId(post);
-  const urlEntities = getPostUrlEntities(post);
-  if (urlEntities.length === 0) return rawText;
+  const noteEntities = noteTweet ? getPostUrlEntities(noteTweet) : [];
+  const urlEntities = noteEntities.length > 0 ? noteEntities : getPostUrlEntities(post);
+  if (urlEntities.length === 0) return text;
 
-  let text = rawText;
+  let formatted = text;
   let mediaCounter = 0;
   const replacements = new Map<string, string>();
 
@@ -144,7 +148,7 @@ function formatPostText(post: Record<string, unknown>): string {
 
     const existing = replacements.get(entity.shortUrl);
     if (existing) {
-      text = text.split(entity.shortUrl).join(existing);
+      formatted = formatted.split(entity.shortUrl).join(existing);
       continue;
     }
 
@@ -154,7 +158,7 @@ function formatPostText(post: Record<string, unknown>): string {
 
     if (isQuoteLink) {
       replacements.set(entity.shortUrl, "[quote]");
-      text = text.split(entity.shortUrl).join("[quote]");
+      formatted = formatted.split(entity.shortUrl).join("[quote]");
       continue;
     }
 
@@ -164,10 +168,10 @@ function formatPostText(post: Record<string, unknown>): string {
     mediaCounter += 1;
     const placeholder = `[img${mediaCounter}]`;
     replacements.set(entity.shortUrl, placeholder);
-    text = text.split(entity.shortUrl).join(placeholder);
+    formatted = formatted.split(entity.shortUrl).join(placeholder);
   }
 
-  return text;
+  return formatted;
 }
 
 function printWarnings(response: Record<string, unknown>): void {

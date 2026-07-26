@@ -80,6 +80,7 @@ Notes:
 - Default output is human-readable tables.
 - Color output honors TTY, `NO_COLOR`, and `FORCE_COLOR`.
 - Post tables include `Media`, `DL` (downloadable/total), and `Quote` (`false` or quoted post ID).
+- Post output normalizes `text` to the full `note_tweet.text` value when available, instead of exposing a truncated preview.
 - In post text, media/quote `t.co` links are rewritten to placeholders like `[img1]` and `[quote]`.
 - `trends search` uses a public WOEID index, fetched on demand and cached locally.
 - Optional: set `XCLI_WOEID_CACHE_PATH` to override the default cache file path.

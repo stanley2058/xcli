@@ -21,6 +21,7 @@ import {
   type MediaDownloadReport,
 } from "./internal/media.ts";
 import { ConfigError, getBearerToken, parseCsv, parseMaybeInt } from "./internal/parsing.ts";
+import { normalizePostResponseText } from "./internal/posts.ts";
 import { searchWoeid } from "./internal/woeid.ts";
 import {
   dedupe,
@@ -221,14 +222,16 @@ async function parseRawResponse(res: Response): Promise<{
 }
 
 function printData(data: unknown, mode: OutputMode, topic: "users" | "posts" | "trends"): void {
+  const outputData = topic === "posts" ? normalizePostResponseText(data) : data;
+
   if (mode === "human") {
-    if (topic === "users") printUsersHuman(data);
-    else if (topic === "posts") printPostsHuman(data);
-    else printTrendsHuman(data);
+    if (topic === "users") printUsersHuman(outputData);
+    else if (topic === "posts") printPostsHuman(outputData);
+    else printTrendsHuman(outputData);
     return;
   }
 
-  jsonPrint(data, { pretty: jsonPretty(mode) });
+  jsonPrint(outputData, { pretty: jsonPretty(mode) });
 }
 
 function printRawData(
@@ -396,6 +399,7 @@ function getPostsLookupOptions(argvOpts: Record<string, string | boolean>): Requ
             "public_metrics",
             "author_id",
             "conversation_id",
+            "note_tweet",
             "attachments",
             "referenced_tweets",
             "entities",
@@ -414,7 +418,7 @@ function getPostsLookupOptions(argvOpts: Record<string, string | boolean>): Requ
       : {};
 
   return {
-    tweetFields: tweetFields ?? presetDefaults.tweetFields,
+    tweetFields: dedupe([...(tweetFields ?? presetDefaults.tweetFields ?? []), "note_tweet"]),
     expansions: expansions ?? presetDefaults.expansions,
     userFields: userFields ?? presetDefaults.userFields,
     mediaFields: mediaFields ?? presetDefaults.mediaFields,
