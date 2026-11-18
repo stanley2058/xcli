@@ -234,7 +234,7 @@ export function printFieldsHelp(
     printLine("");
     printLine("Common tweet.fields values (not exhaustive):");
     printLine(
-      "  id,text,note_tweet,created_at,author_id,conversation_id,in_reply_to_user_id,lang,public_metrics,possibly_sensitive,referenced_tweets,entities,attachments"
+      "  id,text,note_tweet,article,created_at,author_id,conversation_id,in_reply_to_user_id,lang,public_metrics,possibly_sensitive,referenced_tweets,entities,attachments"
     );
     printLine("");
     printLine("Common expansions (not exhaustive):");

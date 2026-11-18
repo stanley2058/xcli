@@ -1,6 +1,11 @@
 import { getObject } from "./util.ts";
 
 export function getFullPostText(post: Record<string, unknown>): string | undefined {
+  const article = getObject(post["article"]);
+  for (const articleText of [article?.["plain_text"], article?.["plainText"]]) {
+    if (typeof articleText === "string" && articleText.trim().length > 0) return articleText;
+  }
+
   const noteTweet = getObject(post["note_tweet"]) ?? getObject(post["noteTweet"]);
   const noteText = noteTweet?.["text"];
   if (typeof noteText === "string") return noteText;

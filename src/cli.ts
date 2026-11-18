@@ -418,7 +418,7 @@ function getPostsLookupOptions(argvOpts: Record<string, string | boolean>): Requ
       : {};
 
   return {
-    tweetFields: dedupe([...(tweetFields ?? presetDefaults.tweetFields ?? []), "note_tweet"]),
+    tweetFields: dedupe([...(tweetFields ?? presetDefaults.tweetFields ?? []), "note_tweet", "article"]),
     expansions: expansions ?? presetDefaults.expansions,
     userFields: userFields ?? presetDefaults.userFields,
     mediaFields: mediaFields ?? presetDefaults.mediaFields,
