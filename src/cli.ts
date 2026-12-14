@@ -17,6 +17,7 @@ import {
 } from "./internal/human.ts";
 import {
   collectPostMedia,
+  DEFAULT_POST_MEDIA_FIELDS,
   downloadPostMediaAssets,
   type MediaDownloadReport,
 } from "./internal/media.ts";
@@ -406,14 +407,7 @@ function getPostsLookupOptions(argvOpts: Record<string, string | boolean>): Requ
           ],
           expansions: ["author_id", "attachments.media_keys"],
           userFields: ["username", "name", "verified"],
-          mediaFields: [
-            "media_key",
-            "type",
-            "url",
-            "preview_image_url",
-            "duration_ms",
-            "alt_text",
-          ],
+          mediaFields: DEFAULT_POST_MEDIA_FIELDS,
         }
       : {};
 
@@ -647,7 +641,7 @@ async function maybeDownloadPostMedia(
   const { downloadable } = collectPostMedia(response);
   if (downloadable.length === 0) {
     const hint =
-      "No downloadable attachment media URLs found. Include --expansions attachments.media_keys and --media-fields media_key,type,url,preview_image_url.";
+      "No downloadable attachment media URLs found. Include --expansions attachments.media_keys and --media-fields media_key,type,url,variants,preview_image_url.";
     if (g.outputMode === "human") {
       printLine(style(hint, "yellow"));
     } else {

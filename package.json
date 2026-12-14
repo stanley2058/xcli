@@ -1,12 +1,15 @@
 {
   "name": "@stanley2058/xcli",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "module": "index.ts",
   "type": "module",
-  "repository": "https://github.com/stanley2058/xcli",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/stanley2058/xcli.git"
+  },
   "license": "MIT",
   "bin": {
-    "xcli": "./dist/index.js"
+    "xcli": "dist/index.js"
   },
   "scripts": {
     "xcli": "bun run index.ts",

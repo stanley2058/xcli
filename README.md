@@ -34,9 +34,9 @@ X_API_BEARER_TOKEN=... bun run xcli -- users https://x.com/XDevelopers
 X_API_BEARER_TOKEN=... bun run xcli -- posts 1228393702244134912
 X_API_BEARER_TOKEN=... bun run xcli -- posts https://x.com/XDevelopers/status/1228393702244134912
 
-# Download post attachment files (when media URLs are available)
-X_API_BEARER_TOKEN=... bun run xcli -- posts 1228393702244134912 --download-media
-X_API_BEARER_TOKEN=... bun run xcli -- posts 1228393702244134912 --expansions attachments.media_keys --media-fields media_key,type,url,preview_image_url --download-media
+# Inspect video URLs or download the highest-bitrate MP4
+X_API_BEARER_TOKEN=... bun run xcli -- posts 2132513502808182876 --json
+X_API_BEARER_TOKEN=... bun run xcli -- posts 2132513502808182876 --download-media
 
 # Post search (recent or full archive)
 X_API_BEARER_TOKEN=... bun run xcli -- posts search recent --query "from:XDevelopers -is:retweet"
@@ -61,10 +61,19 @@ X_API_BEARER_TOKEN=... bun run xcli -- users XDevelopers --json-pretty
 
 # Field references
 bun run xcli -- fields users
+bun run xcli -- fields posts
 bun run xcli -- fields trends
 ```
 
-Persistent config:
+### Post media
+
+Post lookups and searches request `variants` by default. In `--json` output, match each post's `attachments.mediaKeys` to `includes.media[].mediaKey`. Photos have a direct `url`. For videos and animated GIFs, look under `includes.media[].variants[]` for `url`, `contentType`, and an optional `bitRate`.
+
+`--download-media` saves the highest-bitrate MP4 for each attachment in `./xcli-media`. If no MP4 is available, xcli uses the direct URL, then the preview image. Use `--media-dir` to change the destination.
+
+`--media-fields` replaces the default field list. Include `variants` to keep video URLs. Run `xcli fields posts` for the defaults.
+
+### Persistent config
 
 ```json
 {

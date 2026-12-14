@@ -1,8 +1,19 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { extname, join, resolve } from "node:path";
 
 import { getObject, toArray } from "./util.ts";
+
+export const DEFAULT_POST_MEDIA_FIELDS = [
+  "media_key",
+  "type",
+  "url",
+  "preview_image_url",
+  "variants",
+  "duration_ms",
+  "alt_text",
+];
 
 export type PostMediaSummary = {
   total: number;
@@ -15,7 +26,7 @@ export type DownloadablePostMedia = {
   mediaKey: string;
   type: string;
   url: string;
-  source: "url" | "preview_image_url";
+  source: "url" | "preview_image_url" | "variant";
 };
 
 export type MediaDownloadReport = {
@@ -53,12 +64,28 @@ function getPostMediaKeys(post: Record<string, unknown>): string[] {
   return uniqueStrings(toArray(raw));
 }
 
-function pickDownloadUrl(media: Record<string, unknown>):
-  | {
-      url: string;
-      source: "url" | "preview_image_url";
-    }
-  | undefined {
+function bestMp4Url(variants: unknown): string | undefined {
+  let best: { url: string; bitRate: number } | undefined;
+  for (const value of toArray(variants)) {
+    const variant = getObject(value);
+    if (!variant || (variant["contentType"] ?? variant["content_type"]) !== "video/mp4") continue;
+
+    const url = getString(variant["url"]);
+    if (!url) continue;
+
+    const rate = variant["bitRate"] ?? variant["bit_rate"];
+    const bitRate = typeof rate === "number" && Number.isFinite(rate) ? rate : -1;
+    if (!best || bitRate > best.bitRate) best = { url, bitRate };
+  }
+  return best?.url;
+}
+
+function pickDownloadUrl(
+  media: Record<string, unknown>
+): Pick<DownloadablePostMedia, "url" | "source"> | undefined {
+  const mp4 = bestMp4Url(media["variants"]);
+  if (mp4) return { url: mp4, source: "variant" };
+
   const direct = getString(media["url"]);
   if (direct) {
     return { url: direct, source: "url" };
@@ -171,6 +198,8 @@ function resolveOutputDir(input: string): string {
 }
 
 function inferExtension(asset: DownloadablePostMedia): string {
+  if (asset.source === "variant") return ".mp4";
+
   try {
     const pathExt = extname(new URL(asset.url).pathname).toLowerCase();
     if (/^\.[a-z0-9]{1,8}$/.test(pathExt)) return pathExt;
@@ -215,8 +244,16 @@ export async function downloadPostMediaAssets(
         throw new Error(`HTTP ${res.status} ${res.statusText}`.trim());
       }
 
-      const bytes = await res.arrayBuffer();
-      await writeFile(filePath, Buffer.from(bytes));
+      if (!res.body) throw new Error("Empty response body");
+
+      const partial = `${filePath}.${randomUUID()}.part`;
+      try {
+        await writeFile(partial, res.body);
+        await rename(partial, filePath);
+      } catch (err) {
+        await rm(partial, { force: true });
+        throw err;
+      }
       report.downloaded += 1;
       report.files.push(filePath);
     } catch (err: unknown) {
